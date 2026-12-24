@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% block title %}Заявка #{{ request.id }} — Контур{% endblock %}
+{% block page_title %}Заявка #{{ request.id }}{% endblock %}
+
+{% block content %}
+<div class="request-view">
+    <!-- Header -->
+    <div class="request-header">
+        <div class="request-header-main">
+            <div class="request-breadcrumbs">
+                <a href="{{ url_for('servicedesk.requests_list') }}">Заявки</a>
+                <i data-feather="chevron-right"></i>
+                <span>#{{ request.id }}</span>
+            </div>
+            <h1 class="request-title">{{ request.title }}</h1>
+        </div>
+
+        <div class="request-header-meta">
+            <div class="meta-group">
+                <span class="badge badge-{{ request.status }} badge-lg">{{ status_labels[request.status] }}</span>
+                <span class="badge badge-{{ request.priority }} badge-lg">{{ priority_labels[request.priority] }}</span>
+            </div>
+            <div class="meta-group">
+                <span class="text-muted">Категория:</span>
+                <span>{{ request.category }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="request-layout">
+        <!-- Main content -->
+        <div class="request-main">
+            <!-- Description card -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i data-feather="file-text"></i> Описание</h3>
+                </div>
+                <div class="card-body">
+                    <div class="request-meta-row">
+                        <div class="meta-item">
+                            <span class="meta-label">Автор</span>
+                            <span class="meta-value">{{ request.author.full_name if request.author else '—' }}</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">Исполнитель</span>
+                            <span class="meta-value">{{ request.assignee.full_name if request.assignee else '<span class="text-muted">Не назначен</span>'|safe }}</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">Создана</span>
+                            <span class="meta-value">{{ request.created_at.strftime('%d.%m.%Y %H:%M') if request.created_at else '—' }}</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">Обновлена</span>
+                            <span class="meta-value">{{ request.updated_at.strftime('%d.%m.%Y %H:%M') if request.updated_at else '—' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="request-description">
+                        {{ request.description|nl2br|safe }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comments -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i data-feather="message-square"></i> Комментарии ({{ request.comments|length }})</h3>
+                </div>
+                <div class="card-body">
+                    <div class="comments-list" id="commentsList">
+                        {% for comment in request.comments %}
+                        <div class="comment {% if comment.is_internal %}comment-internal{% endif %}" data-comment-id="{{ comment.id }}">
+                            <div class="comment-avatar">{{ comment.author.full_name[0] if comment.author else '?' }}</div>
+                            <div class="comment-body">
+                                <div class="comment-header">
+                                    <span class="comment-author">{{ comment.author.full_name if comment.author else '—' }}</span>
+                                    <span class="comment-role">{{ role_labels.get(comment.author.role.value, comment.author.role.value) if comment.author else '' }}</span>
+                                    {% if comment.is_internal %}
+                                    <span class="badge badge-internal">Внутренний</span>
+                                    {% endif %}
+                                    <time class="comment-time">{{ comment.created_at.strftime('%d.%m.%Y %H:%M') if comment.created_at else '—' }}</time>
+                                </div>
+                                <div class="comment-content">{{ comment.content|nl2br|safe }}</div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="comments-empty">
+                            <i data-feather="message-square"></i>
+                            <p>Комментариев пока нет</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Add comment form -->
+                    <form method="POST" action="{{ url_for('servicedesk.request_add_comment', request_id=request.id) }}" class="comment-form">
+                        <div class="form-group">
+                            <label for="content">Новый комментарий</label>
+                            <textarea id="content" name="content" class="form-control" rows="3" placeholder="Напишите комментарий..." required></textarea>
+                        </div>
+                        {% if user.is_staff() %}
+                        <div class="form-check">
+                            <input type="checkbox" id="is_internal" name="is_internal" class="form-check-input">
+                            <label for="is_internal" class="form-check-label">Внутренний комментарий (невидим для автора заявки)</label>
+                        </div>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary">
+                            <i data-feather="send"></i>
+                            <span>Отправить</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Status History -->
+            {% if request.status_history %}
+            <div class="card">
+                <div class="card-header">
+                    <h3><i data-feather="git-branch"></i> История статусов</h3>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% for h in request.status_history %}
+                        <div class="timeline-item {% if loop.first %}timeline-first{% endif %} {% if loop.last %}timeline-last{% endif %}">
+                            <div class="timeline-marker">
+                                <div class="timeline-dot status-{{ h.new_status }}"></div>
+                            </div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <span class="timeline-status">{{ status_labels[h.new_status] }}</span>
+                                    <time class="timeline-time">{{ h.created_at.strftime('%d.%m.%Y %H:%M') if h.created_at else '—' }}</time>
+                                </div>
+                                <div class="timeline-author">Изменил: {{ h.changed_by.full_name if h.changed_by else '—' }}</div>
+                                {% if h.comment %}
+                                <div class="timeline-comment">{{ h.comment }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar actions -->
+        <aside class="request-sidebar">
+            {% if user.is_staff() or request.author_id == user.id %}
+            <div class="card actions-card">
+                <div class="card-header">
+                    <h3><i data-feather="settings"></i> Действия</h3>
+                </div>
+                <div class="card-body">
+                    <!-- Change status -->
+                    <form method="POST" action="{{ url_for('servicedesk.request_change_status', request_id=request.id) }}" class="action-form">
+                        <div class="form-group">
+                            <label for="status">Изменить статус</label>
+                            <select id="status" name="status" class="form-control" required>
+                                {% for key in statuses %}
+                                <option value="{{ key }}" {% if request.status == key %}selected{% endif %}>{{ status_labels[key] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="comment">Комментарий к смене статуса</label>
+                            <textarea id="comment" name="comment" class="form-control" rows="2" placeholder="Почему меняется статус..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <i data-feather="refresh-cw"></i>
+                            <span>Обновить статус</span>
+                        </button>
+                    </form>
+
+                    <hr class="action-divider">
+
+                    <!-- Assign (staff only) -->
+                    {% if user.is_staff() %}
+                    <form method="POST" action="{{ url_for('servicedesk.request_assign', request_id=request.id) }}" class="action-form">
+                        <div class="form-group">
+                            <label for="assignee_id">Назначить исполнителя</label>
+                            <select id="assignee_id" name="assignee_id" class="form-control">
+                                <option value="">— Не назначать —</option>
+                                {% for u in staff_users %}
+                                <option value="{{ u.id }}" {% if request.assignee_id == u.id %}selected{% endif %}>{{ u.full_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-secondary btn-block">
+                            <i data-feather="user-plus"></i>
+                            <span>{{ 'Сменить исполнителя' if request.assignee else 'Назначить исполнителя' }}</span>
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Quick info -->
+            <div class="card info-card">
+                <div class="card-header">
+                    <h3><i data-feather="info"></i> Информация</h3>
+                </div>
+                <div class="card-body">
+                    <dl class="info-list">
+                        <div class="info-item">
+                            <dt>Номер заявки</dt>
+                            <dd>#{{ request.id }}</dd>
+                        </div>
+                        <div class="info-item">
+                            <dt>Статус</dt>
+                            <dd><span class="badge badge-{{ request.status }}">{{ status_labels[request.status] }}</span></dd>
+                        </div>
+                        <div class="info-item">
+                            <dt>Приоритет</dt>
+                            <dd><span class="badge badge-{{ request.priority }}">{{ priority_labels[request.priority] }}</span></dd>
+                        </div>
+                        <div class="info-item">
+                            <dt>Категория</dt>
+                            <dd>{{ request.category }}</dd>
+                        </div>
+                        <div class="info-item">
+                            <dt>Автор</dt>
+                            <dd>{{ request.author.full_name if request.author else '—' }}</dd>
+                        </div>
+                        <div class="info-item">
+                            <dt>Исполнитель</dt>
+                            <dd>{{ request.assignee.full_name if request.assignee else 'Не назначен' }}</dd>
+                        </div>
+                        <div class="info-item">
+                            <dt>Создана</dt>
+                            <dd>{{ request.created_at.strftime('%d.%m.%Y %H:%M') if request.created_at else '—' }}</dd>
+                        </div>
+                        {% if request.resolved_at %}
+                        <div class="info-item">
+                            <dt>Решена</dt>
+                            <dd>{{ request.resolved_at.strftime('%d.%m.%Y %H:%M') }}</dd>
+                        </div>
+                        {% endif %}
+                        {% if request.closed_at %}
+                        <div class="info-item">
+                            <dt>Закрыта</dt>
+                            <dd>{{ request.closed_at.strftime('%d.%m.%Y %H:%M') }}</dd>
+                        </div>
+                        {% endif %}
+                    </dl>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const requestId = {{ request.id }};
+const currentUserIsStaff = {{ 'true' if user.is_staff() else 'false' }};
+</script>
+<script src="{{ url_for('static', filename='js/request-view.js') }}"></script>
+{% endblock %}

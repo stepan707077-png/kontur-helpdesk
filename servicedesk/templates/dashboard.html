@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Дашборд — Контур{% endblock %}
+{% block page_title %}Дашборд{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <!-- Статистические карточки -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon stat-total">
+                <i data-feather="file-text"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.total }}</div>
+                <div class="stat-label">Всего заявок</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon stat-open">
+                <i data-feather="alert-circle"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">
+                    {{ stats.by_status.get('new', 0) + stats.by_status.get('in_progress', 0) + stats.by_status.get('waiting', 0) }}
+                </div>
+                <div class="stat-label">Открытых</div>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon stat-critical">
+                <i data-feather="alert-triangle"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.by_priority.get('critical', 0) }}</div>
+                <div class="stat-label">Критических</div>
+            </div>
+        </div>
+
+        {% if user and not user.is_staff() %}
+        <div class="stat-card">
+            <div class="stat-icon stat-mine">
+                <i data-feather="user"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.my_open }}</div>
+                <div class="stat-label">Мои открытые</div>
+            </div>
+        </div>
+        {% else %}
+        <div class="stat-card">
+            <div class="stat-icon stat-resolved">
+                <i data-feather="check-circle"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.by_status.get('resolved', 0) + stats.by_status.get('closed', 0) }}</div>
+                <div class="stat-label">Закрыто</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Графики и быстрые действия -->
+    <div class="dashboard-grid">
+        <!-- По статусам -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i data-feather="bar-chart-2"></i> Заявки по статусам</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="statusChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- По приоритетам -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i data-feather="layers"></i> Заявки по приоритетам</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="priorityChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- По категориям -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i data-feather="folder"></i> Заявки по категориям</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Быстрые действия -->
+        <div class="card">
+            <div class="card-header">
+                <h3><i data-feather="zap"></i> Быстрые действия</h3>
+            </div>
+            <div class="card-body">
+                <div class="quick-actions">
+                    {% if user and not user.is_staff() %}
+                    <a href="{{ url_for('servicedesk.request_new') }}" class="quick-action">
+                        <i data-feather="plus-circle"></i>
+                        <span>Создать заявку</span>
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('servicedesk.requests_list') }}?status=new" class="quick-action">
+                        <i data-feather="inbox"></i>
+                        <span>Новые заявки</span>
+                    </a>
+                    <a href="{{ url_for('servicedesk.requests_list') }}?status=in_progress" class="quick-action">
+                        <i data-feather="activity"></i>
+                        <span>В работе</span>
+                    </a>
+                    {% if user and user.is_staff() %}
+                    <a href="{{ url_for('servicedesk.requests_list') }}?assignee_id={{ user.id }}" class="quick-action">
+                        <i data-feather="user-check"></i>
+                        <span>Мои назначенные</span>
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('servicedesk.requests_list') }}?priority=critical" class="quick-action critical">
+                        <i data-feather="alert-triangle"></i>
+                        <span>Критические</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Последние заявки -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-content">
+                <h3><i data-feather="clock"></i> Последние заявки</h3>
+                <a href="{{ url_for('servicedesk.requests_list') }}" class="btn btn-ghost btn-sm">Все заявки</a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Тема</th>
+                            <th>Категория</th>
+                            <th>Приоритет</th>
+                            <th>Статус</th>
+                            <th>Автор</th>
+                            <th>Создана</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set recent_requests = [] %}
+                        {% for req in recent_requests[:5] %}
+                        <tr>
+                            <td>#{{ req.id }}</td>
+                            <td><a href="{{ url_for('servicedesk.request_view', request_id=req.id) }}">{{ req.title }}</a></td>
+                            <td>{{ req.category }}</td>
+                            <td><span class="badge badge-{{ req.priority }}">{{ priority_labels[req.priority] }}</span></td>
+                            <td><span class="badge badge-{{ req.status }}">{{ status_labels[req.status] }}</span></td>
+                            <td>{{ req.author.full_name if req.author else '—' }}</td>
+                            <td>{{ req.created_at.strftime('%d.%m.%Y %H:%M') if req.created_at else '—' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4">Заявок пока нет</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const statsData = {{ stats|tojson }};
+const statusLabels = {{ status_labels|tojson }};
+const priorityLabels = {{ priority_labels|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

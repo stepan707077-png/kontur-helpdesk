@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Новая заявка — Контур{% endblock %}
+{% block page_title %}Новая заявка{% endblock %}
+
+{% block content %}
+<div class="request-new">
+    <div class="card card-lg">
+        <div class="card-header">
+            <h3><i data-feather="plus-circle"></i> Создать новую заявку</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('servicedesk.request_new') }}" class="request-form" novalidate>
+                <div class="form-row">
+                    <div class="form-group form-group-full">
+                        <label for="title">Тема заявки <span class="required">*</span></label>
+                        <input type="text" id="title" name="title" class="form-control"
+                               placeholder="Кратко опишите суть проблемы" required
+                               value="{{ request.form.title if request.method == 'POST' else '' }}">
+                        <div class="form-hint">Максимум 200 символов</div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group form-group-full">
+                        <label for="description">Описание <span class="required">*</span></label>
+                        <textarea id="description" name="description" class="form-control" rows="6"
+                                  placeholder="Подробно опишите проблему: что происходит, когда началось, какие действия предпринимали..." required>{{ request.form.description if request.method == 'POST' else '' }}</textarea>
+                        <div class="form-hint">Опишите проблему максимально подробно — это ускорит решение</div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="category">Категория <span class="required">*</span></label>
+                        <select id="category" name="category" class="form-control" required>
+                            <option value="">Выберите категорию</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if request.form.category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-hint">Выберите наиболее подходящую категорию</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priority">Приоритет <span class="required">*</span></label>
+                        <select id="priority" name="priority" class="form-control" required>
+                            {% for key in priorities %}
+                            <option value="{{ key }}" {% if (request.form.priority or 'medium') == key %}selected{% endif %}>
+                                {{ priority_labels[key] }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-hint">
+                            {% if request.form.priority == 'critical' or not request.form.priority %}
+                            Критический — система не работает, бизнес-процесс остановлен
+                            {% elif request.form.priority == 'high' %}
+                            Высокий — серьезная проблема, срочно требуется решение
+                            {% elif request.form.priority == 'medium' %}
+                            Средний — проблема есть, но работа можно продолжать
+                            {% else %}
+                            Низкий — мелкое замечание, можно решить в плановом порядке
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{{ url_for('servicedesk.requests_list') }}" class="btn btn-secondary">
+                        <i data-feather="x"></i>
+                        <span>Отмена</span>
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i data-feather="send"></i>
+                        <span>Создать заявку</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Подсказки -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i data-feather="help-circle"></i> Советы по заполнению</h3>
+        </div>
+        <div class="card-body">
+            <ul class="tips-list">
+                <li>
+                    <i data-feather="check"></i>
+                    <span><strong>Тема</strong> — краткая и понятная: «Не открывается 1С», «Сломался принтер на складе»</span>
+                </li>
+                <li>
+                    <i data-feather="check"></i>
+                    <span><strong>Описание</strong> — что именно не работает, с какими ошибками, когда началось, что уже пробовали</span>
+                </li>
+                <li>
+                    <i data-feather="check"></i>
+                    <span><strong>Категория</strong> — помогает быстрее найти нужного специалиста</span>
+                </li>
+                <li>
+                    <i data-feather="check"></i>
+                    <span><strong>Приоритет</strong> — реально оценивайте срочность: критический останавливает работу всего отдела</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Контур — Учёт заявок{% endblock %}</title>
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+
+    <!-- Chart.js для дашборда -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Feather Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/feather.min.js"></script>
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="{{ url_for('servicedesk.dashboard') }}" class="brand">
+                    <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                        <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                    </svg>
+                    <span class="brand-text">Контур</span>
+                </a>
+                <button class="sidebar-toggle" id="sidebarToggle" aria-label="Скрыть меню">
+                    <i data-feather="chevron-left"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul class="nav-list">
+                    <li>
+                        <a href="{{ url_for('servicedesk.dashboard') }}" class="nav-link {% if request.endpoint == 'servicedesk.dashboard' %}active{% endif %}">
+                            <i data-feather="home"></i>
+                            <span>Дашборд</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('servicedesk.requests_list') }}" class="nav-link {% if request.endpoint == 'servicedesk.requests_list' %}active{% endif %}">
+                            <i data-feather="list"></i>
+                            <span>Все заявки</span>
+                            {% if user and user.is_staff() %}
+                            <span class="badge" id="openRequestsBadge">—</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    {% if user and not user.is_staff() %}
+                    <li>
+                        <a href="{{ url_for('servicedesk.request_new') }}" class="nav-link {% if request.endpoint == 'servicedesk.request_new' %}active{% endif %}">
+                            <i data-feather="plus-circle"></i>
+                            <span>Новая заявка</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% if user and user.is_staff() %}
+                    <li class="nav-divider"></li>
+                    <li class="nav-section">Администрирование</li>
+                    <li>
+                        <a href="#" class="nav-link disabled">
+                            <i data-feather="users"></i>
+                            <span>Пользователи</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link disabled">
+                            <i data-feather="settings"></i>
+                            <span>Настройки</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">{{ user.full_name[0] if user else '?' }}</div>
+                    <div class="user-details">
+                        <div class="user-name">{{ user.full_name if user else 'Гость' }}</div>
+                        <div class="user-role">{{ role_labels.get(user.role.value, user.role.value) if user else '' }}</div>
+                    </div>
+                </div>
+                <a href="{{ url_for('servicedesk.logout') }}" class="btn btn-ghost btn-sm btn-logout">
+                    <i data-feather="log-out"></i>
+                    <span>Выход</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="main" id="main">
+            <!-- Top bar -->
+            <header class="topbar">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Меню">
+                    <i data-feather="menu"></i>
+                </button>
+                <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+                <div class="topbar-actions">
+                    {% if user and not user.is_staff() %}
+                    <a href="{{ url_for('servicedesk.request_new') }}" class="btn btn-primary">
+                        <i data-feather="plus"></i>
+                        <span>Новая заявка</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </header>
+
+            <!-- Flash messages -->
+            <div class="flash-container" id="flashContainer">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}" role="alert">
+                                <i data-feather="{% if category == 'success' %}check-circle{% elif category == 'danger' %}alert-circle{% elif category == 'warning' %}alert-triangle{% else %}info{% endif %}"></i>
+                                <span>{{ message }}</span>
+                                <button class="flash-close" aria-label="Закрыть">&times;</button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <!-- Page content -->
+            <div class="content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+
+    <script>
+        // Инициализация иконок
+        feather.replace();
+    </script>
+</body>
+</html>

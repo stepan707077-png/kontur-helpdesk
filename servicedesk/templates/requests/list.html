@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Все заявки — Контур{% endblock %}
+{% block page_title %}Все заявки{% endblock %}
+
+{% block content %}
+<div class="requests-page">
+    <!-- Фильтры -->
+    <div class="card filters-card">
+        <div class="card-header">
+            <h3><i data-feather="filter"></i> Фильтры</h3>
+        </div>
+        <div class="card-body">
+            <form method="GET" class="filters-form" id="filtersForm">
+                <div class="filters-row">
+                    <div class="form-group">
+                        <label for="search">Поиск</label>
+                        <input type="text" id="search" name="search" class="form-control"
+                               value="{{ filters.search or '' }}" placeholder="Тема, описание...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status">Статус</label>
+                        <select id="status" name="status" class="form-control">
+                            <option value="">Все статусы</option>
+                            {% for key, label in status_labels.items() %}
+                            <option value="{{ key }}" {% if filters.status == key %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priority">Приоритет</label>
+                        <select id="priority" name="priority" class="form-control">
+                            <option value="">Все приоритеты</option>
+                            {% for key in priorities %}
+                            <option value="{{ key }}" {% if filters.priority == key %}selected{% endif %}>{{ priority_labels[key] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category">Категория</label>
+                        <select id="category" name="category" class="form-control">
+                            <option value="">Все категории</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    {% if user.is_staff() %}
+                    <div class="form-group">
+                        <label for="assignee_id">Исполнитель</label>
+                        <select id="assignee_id" name="assignee_id" class="form-control">
+                            <option value="">Все исполнители</option>
+                            <option value="0" {% if filters.assignee_id == 0 %}selected{% endif %}>Без исполнителя</option>
+                            {% for u in staff %}
+                            <option value="{{ u.id }}" {% if filters.assignee_id == u.id %}selected{% endif %}>{{ u.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="filters-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-feather="search"></i>
+                        <span>Применить</span>
+                    </button>
+                    <a href="{{ url_for('servicedesk.requests_list') }}" class="btn btn-secondary">
+                        <i data-feather="x"></i>
+                        <span>Сбросить</span>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Таблица заявок -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-header-content">
+                <h3><i data-feather="list"></i> Список заявок ({{ pagination.total }})</h3>
+                {% if user and not user.is_staff() %}
+                <a href="{{ url_for('servicedesk.request_new') }}" class="btn btn-primary">
+                    <i data-feather="plus"></i>
+                    <span>Новая заявка</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table" id="requestsTable">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Тема</th>
+                            <th>Категория</th>
+                            <th>Приоритет</th>
+                            <th>Статус</th>
+                            <th>Автор</th>
+                            {% if user.is_staff() %}
+                            <th>Исполнитель</th>
+                            {% endif %}
+                            <th>Создана</th>
+                            <th>Обновлена</th>
+                            <th style="width: 48px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in pagination.items %}
+                        <tr data-request-id="{{ req.id }}">
+                            <td><a href="{{ url_for('servicedesk.request_view', request_id=req.id) }}">#{{ req.id }}</a></td>
+                            <td>
+                                <a href="{{ url_for('servicedesk.request_view', request_id=req.id) }}" class="request-title">
+                                    {{ req.title }}
+                                </a>
+                            </td>
+                            <td>{{ req.category }}</td>
+                            <td><span class="badge badge-{{ req.priority }}">{{ priority_labels[req.priority] }}</span></td>
+                            <td><span class="badge badge-{{ req.status }}">{{ status_labels[req.status] }}</span></td>
+                            <td>{{ req.author.full_name if req.author else '—' }}</td>
+                            {% if user.is_staff() %}
+                            <td>{{ req.assignee.full_name if req.assignee else '<span class="text-muted">—</span>'|safe }}</td>
+                            {% endif %}
+                            <td>{{ req.created_at.strftime('%d.%m.%Y %H:%M') if req.created_at else '—' }}</td>
+                            <td>{{ req.updated_at.strftime('%d.%m.%Y %H:%M') if req.updated_at else '—' }}</td>
+                            <td>
+                                <a href="{{ url_for('servicedesk.request_view', request_id=req.id) }}" class="btn-icon" title="Открыть">
+                                    <i data-feather="eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="{{ 9 if user.is_staff() else 8 }}" class="text-center py-5">
+                                <i data-feather="inbox" class="text-muted" style="width: 48px; height: 48px;"></i>
+                                <p class="text-muted mt-2">Заявок не найдено</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Пагинация -->
+            {% if pagination.pages > 1 %}
+            <div class="pagination-wrapper">
+                <nav class="pagination" aria-label="Пагинация">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('servicedesk.requests_list', page=pagination.page-1, **request.args) }}" class="page-link" aria-label="Назад">
+                        <i data-feather="chevron-left"></i>
+                    </a>
+                    {% endif %}
+
+                    {% for p in range(max(1, pagination.page-2), min(pagination.pages, pagination.page+2)+1) %}
+                    {% if p == pagination.page %}
+                    <span class="page-link current">{{ p }}</span>
+                    {% else %}
+                    <a href="{{ url_for('servicedesk.requests_list', page=p, **request.args) }}" class="page-link">{{ p }}</a>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('servicedesk.requests_list', page=pagination.page+1, **request.args) }}" class="page-link" aria-label="Вперёд">
+                        <i data-feather="chevron-right"></i>
+                    </a>
+                    {% endif %}
+                </nav>
+
+                <div class="pagination-info">
+                    Страница {{ pagination.page }} из {{ pagination.pages }} (всего {{ pagination.total }})
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

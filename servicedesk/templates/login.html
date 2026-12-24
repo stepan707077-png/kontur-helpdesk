@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — Контур</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.0/dist/feather.min.js"></script>
+</head>
+<body class="login-page">
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="brand">
+                    <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                        <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                    </svg>
+                    <span class="brand-text">Контур</span>
+                </div>
+                <h1>Вход в систему</h1>
+                <p class="login-subtitle">Корпоративная ИС учёта заявок</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                        {% for category, message in messages %}
+                            <div class="flash flash-{{ category }}" role="alert">
+                                <i data-feather="{% if category == 'success' %}check-circle{% elif category == 'danger' %}alert-circle{% elif category == 'warning' %}alert-triangle{% else %}info{% endif %}"></i>
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('servicedesk.login') }}" class="login-form" novalidate>
+                <div class="form-group">
+                    <label for="username">Логин</label>
+                    <div class="input-wrapper">
+                        <i data-feather="user" class="input-icon"></i>
+                        <input type="text" id="username" name="username" class="form-control"
+                               placeholder="Введите логин" required autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Пароль</label>
+                    <div class="input-wrapper">
+                        <i data-feather="lock" class="input-icon"></i>
+                        <input type="password" id="password" name="password" class="form-control"
+                               placeholder="Введите пароль" required autocomplete="current-password">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg">
+                    <i data-feather="log-in"></i>
+                    <span>Войти</span>
+                </button>
+            </form>
+
+            <div class="login-demo">
+                <h4>Демо-доступы</h4>
+                <div class="demo-users">
+                    <div class="demo-user" data-username="admin" data-password="admin123">
+                        <strong>admin</strong> / admin123 — Администратор
+                    </div>
+                    <div class="demo-user" data-username="petrov" data-password="agent123">
+                        <strong>petrov</strong> / agent123 — Специалист 1 линии
+                    </div>
+                    <div class="demo-user" data-username="sidorova" data-password="agent123">
+                        <strong>sidorova</strong> / agent123 — Специалист 2 линии
+                    </div>
+                    <div class="demo-user" data-username="ivanov_buh" data-password="user123">
+                        <strong>ivanov_buh</strong> / user123 — Бухгалтер
+                    </div>
+                    <div class="demo-user" data-username="smirnov_hr" data-password="user123">
+                        <strong>smirnov_hr</strong> / user123 — HR-менеджер
+                    </div>
+                    <div class="demo-user" data-username="kuznetsov_wh" data-password="user123">
+                        <strong>kuznetsov_wh</strong> / user123 — Кладовщик
+                    </div>
+                </div>
+            </div>
+
+            <div class="login-footer">
+                <p>Корпоративная ИС «Контур» &copy; 2024</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        feather.replace();
+
+        // Клик по демо-пользователю — автозаполнение
+        document.querySelectorAll('.demo-user').forEach(el => {
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', () => {
+                document.getElementById('username').value = el.dataset.username;
+                document.getElementById('password').value = el.dataset.password;
+            });
+        });
+    </script>
+</body>
+</html>
