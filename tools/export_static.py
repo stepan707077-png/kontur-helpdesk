@@ -339,6 +339,18 @@ def rewrite_html(html):
         return "%s=%s%s%s" % (attr, quote, page_name(pu.path or "/", pu.query), quote)
 
     html = re.sub(r'(src)=(["\'])(/[^"\']*)\2', repl_src, html)
+
+    # В статичной версии формы с методом POST понижаем до GET, чтобы GitHub Pages
+    # (который отдаёт 405 на POST к статике) не ругался, и отправка вела на
+    # подготовленную страницу https://.../index.html или /dashboard.html.
+    html = re.sub(r'<form([^>]*?)method=["\']POST["\']([^>]*?)>',
+                  lambda m: '<form' + m.group(1) + 'method="GET"' + m.group(2) + '>',
+                  html, flags=re.I)
+    # форма входа в статичной сборке ведёт на дашборд
+    html = html.replace('action="login.html"', 'action="dashboard.html"')
+    # фильтры на статике не ищем — отправка ведёт обратно на общий список
+    html = html.replace('<form method="GET" class="filters-form" id="filtersForm">',
+                        '<form method="GET" class="filters-form" id="filtersForm" action="requests.html">')
     return html
 
 
@@ -370,43 +382,41 @@ def placeholder_page(target, title):
             '<title>%s — Контур</title>'
             '<meta http-equiv="refresh" content="0; url=%s">'
             '<link rel="stylesheet" href="static/css/app.css"></head>'
-            '<body class="auth-page"><div class="auth-card" style="text-align:center">'
-            '<h2>%s</h2><p class="muted">Это демо-версия интерфейса. '
+            '<body class="login-page"><div class="login-card" style="text-align:center">'
+            '<h2 style="color:#22c55e">%s</h2><p style="color:#94a3b8">Это демо-версия интерфейса. '
             '<a href="%s">Перейти дальше &#8594;</a></p></div></body></html>') % (
                 title, target, title, target)
 
 
 def build_login_page():
-    """Статичная страница входа с демо-доступами."""
+    """Статичная страница входа: форма + подстановка логина/пароля по клику
+    на демо-доступ, вход ведёт на дашборд (статичная демо-версия)."""
     with app.app_context():
         html = fetch_as(None, "/login").get_data(as_text=True)
     html = html.replace(
         '<form method="POST" action="login.html" class="login-form" novalidate>',
         '<form method="GET" action="dashboard.html" class="login-form" novalidate>')
-    # автоподстановка логина/пароля по клику на демо-доступ
-    html = html.replace("</body>", DEMO_JS + "</body>")
+    html = html.replace("</body>", DEMO_JS.replace("SCRIPT_OPEN", "<script>").replace("SCRIPT_CLOSE", "</script>") + "</body>")
     return html
 
 
 DEMO_JS = """<script>
 (function () {
-  var creds = {admin:'admin123',petrov:'agent123',sidorova:'agent123',
-               ivanov_buh:'user123',smirnov_hr:'user123',kuznetsov_wh:'user123'};
   var f = document.querySelector('.login-form');
   if (!f) return;
   var u = f.querySelector('input[name=username]'), p = f.querySelector('input[name=password]');
   var btn = f.querySelector('button[type=submit], input[type=submit]');
-  document.querySelectorAll('.demo-cred, .demo-account, .demo-item, [data-username], .credential, .demo-access').forEach(function (el) {
+  document.querySelectorAll('.demo-user').forEach(function (el) {
     el.style.cursor = 'pointer';
     el.addEventListener('click', function () {
-      var t = (el.textContent || '').trim();
-      var name = el.getAttribute('data-username');
-      if (!name) { for (var k in creds) { if (t.indexOf(k) >= 0) { name = k; break; } } }
-      if (!name) return;
-      if (u) u.value = name;
-      if (p) p.value = creds[name];
+      if (u) u.value = el.dataset.username || '';
+      if (p) p.value = el.dataset.password || '';
       if (btn) btn.click();
     });
+  });
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    window.location.href = 'dashboard.html';
   });
 })();
 </script>"""

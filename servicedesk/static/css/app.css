@@ -1246,7 +1246,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
     align-items: center;
     justify-content: center;
     padding: var(--space-xl);
-    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    background: var(--color-bg);
 }
 
 .login-container { width: 100%; max-width: 420px; }
