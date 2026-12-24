@@ -394,6 +394,26 @@ table {
     background: var(--color-bg-hover);
 }
 
+.floating-menu-btn {
+    display: none;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: var(--z-fixed);
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    background: var(--sidebar-bg);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.floating-menu-btn:hover {
+    background: var(--sidebar-active-bg);
+}
+
 .topbar-actions {
     display: flex;
     align-items: center;
@@ -1338,6 +1358,10 @@ textarea.form-control { resize: vertical; min-height: 100px; }
     .main { margin-left: 0; }
 
     .mobile-menu-btn { display: flex; }
+
+    .floating-menu-btn { display: flex; }
+
+    .dashboard-floating { padding-top: 48px; }
 
     .topbar { padding: 0 var(--space-md); }
 

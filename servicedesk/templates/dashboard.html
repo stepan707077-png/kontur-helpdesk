@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Дашборд — Контур{% endblock %}
-{% block page_title %}Дашборд{% endblock %}
+
+{% block topbar %}
+<button class="mobile-menu-btn floating-menu-btn" id="mobileMenuBtn" aria-label="Меню">
+    <i data-feather="menu"></i>
+</button>
+{% endblock %}
 
 {% block content %}
-<div class="dashboard">
+<div class="dashboard dashboard-floating">
     <!-- Статистические карточки -->
     <div class="stats-grid">
         <div class="stat-card">

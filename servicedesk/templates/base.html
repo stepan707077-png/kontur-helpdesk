@@ -96,6 +96,7 @@
         <!-- Main content -->
         <main class="main" id="main">
             <!-- Top bar -->
+            {% block topbar %}
             <header class="topbar">
                 <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Меню">
                     <i data-feather="menu"></i>
@@ -110,6 +111,7 @@
                     {% endif %}
                 </div>
             </header>
+            {% endblock %}
 
             <!-- Flash messages -->
             <div class="flash-container" id="flashContainer">
