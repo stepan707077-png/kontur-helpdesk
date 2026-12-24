@@ -1057,6 +1057,21 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 .comment-internal {
     background: #fefce8;
     border-color: #fde047;
+    color: #1e293b;
+}
+
+.comment-internal .comment-author,
+.comment-internal .comment-content {
+    color: #1e293b;
+}
+
+.comment-internal .comment-time {
+    color: #64748b;
+}
+
+.comment-internal .comment-role {
+    background: #fef9c3;
+    color: #475569;
 }
 
 .comment-avatar {
