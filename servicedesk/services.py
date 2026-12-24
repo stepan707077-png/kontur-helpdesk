@@ -6,8 +6,107 @@ from sqlalchemy import or_, desc, func
 from sqlalchemy.orm import Query
 
 from . import db
-from .models import User, Request, Comment, StatusHistory, RequestStatus, UserRole
+from .models import User, Request, Comment, StatusHistory, RequestStatus, RequestPriority, UserRole
 from .constants import STATUSES, PRIORITIES
+
+
+def _build_requests_query(
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    category: Optional[str] = None,
+    assignee_id: Optional[int] = None,
+    author_id: Optional[int] = None,
+    search: Optional[str] = None,
+    current_user: Optional[User] = None,
+) -> Query:
+    """Построить запрос списка заявок с учётом прав и фильтров."""
+    query: Query = Request.query
+
+    # Ограничение видимости для обычных сотрудников
+    if current_user and not current_user.is_staff():
+        query = query.filter(Request.author_id == current_user.id)
+
+    # Фильтры
+    if status:
+        query = query.filter(Request.status == RequestStatus(status))
+    if priority:
+        query = query.filter(Request.priority == RequestPriority(priority))
+    if category:
+        query = query.filter(Request.category == category)
+    if assignee_id is not None:
+        if assignee_id == 0:
+            query = query.filter(Request.assignee_id.is_(None))
+        else:
+            query = query.filter(Request.assignee_id == assignee_id)
+    if author_id:
+        query = query.filter(Request.author_id == author_id)
+    if search:
+        search_term = f"%{search}%"
+        query = query.filter(or_(
+            Request.title.ilike(search_term),
+            Request.description.ilike(search_term),
+        ))
+
+    # Сортировка: новые и приоритетные выше
+    query = query.order_by(
+        desc(Request.priority == RequestPriority.CRITICAL),
+        desc(Request.priority == RequestPriority.HIGH),
+        desc(Request.priority == RequestPriority.MEDIUM),
+        desc(Request.created_at),
+    )
+    return query
+
+
+class RequestsPage:
+    """Страница списка заявок: ORM-объекты для шаблонов и to_dict() для API."""
+
+    def __init__(self, items, total, page, per_page, pages):
+        self.items = list(items)
+        self.total = total
+        self.page = page
+        self.per_page = per_page
+        self.pages = pages
+        self.has_next = page < pages
+        self.has_prev = page > 1
+
+    def to_dict(self) -> dict:
+        return {
+            "items": [req.to_dict() for req in self.items],
+            "total": self.total,
+            "page": self.page,
+            "per_page": self.per_page,
+            "pages": self.pages,
+            "has_next": self.has_next,
+            "has_prev": self.has_prev,
+        }
+
+
+def get_requests_page(
+    page: int = 1,
+    per_page: int = 15,
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    category: Optional[str] = None,
+    assignee_id: Optional[int] = None,
+    author_id: Optional[int] = None,
+    search: Optional[str] = None,
+    current_user: Optional[User] = None,
+) -> RequestsPage:
+    """Получить страницу заявок с ORM-объектами (для HTML-шаблонов)."""
+    try:
+        query = _build_requests_query(
+            status=status, priority=priority, category=category,
+            assignee_id=assignee_id, author_id=author_id, search=search,
+            current_user=current_user,
+        )
+    except ValueError:
+        return RequestsPage([], 0, page, per_page, 0)
+
+    pagination = query.paginate(page=page, per_page=per_page, error_out=False)
+    return RequestsPage(
+        pagination.items, pagination.total, pagination.page,
+        pagination.per_page, pagination.pages,
+    )
 
 
 def get_requests_paginated(
@@ -21,50 +120,20 @@ def get_requests_paginated(
     search: Optional[str] = None,
     current_user: Optional[User] = None,
 ) -> dict:
-    """Получить пагинированный список заявок с фильтрами."""
-    query: Query = Request.query
+    """Получить пагинированный список заявок с фильтрами (для API)."""
+    return get_requests_page(
+        page=page, per_page=per_page, status=status, priority=priority,
+        category=category, assignee_id=assignee_id, author_id=author_id,
+        search=search, current_user=current_user,
+    ).to_dict()
 
-    # Ограничение видимости для обычных сотрудников
+
+def get_recent_requests(current_user: Optional[User] = None, limit: int = 5) -> list:
+    """Последние заявки для дашборда (с учётом прав пользователя)."""
+    query = Request.query
     if current_user and not current_user.is_staff():
         query = query.filter(Request.author_id == current_user.id)
-
-    # Фильтры
-    if status:
-        query = query.filter(Request.status == status)
-    if priority:
-        query = query.filter(Request.priority == priority)
-    if category:
-        query = query.filter(Request.category == category)
-    if assignee_id:
-        query = query.filter(Request.assignee_id == assignee_id)
-    if author_id:
-        query = query.filter(Request.author_id == author_id)
-    if search:
-        search_term = f"%{search}%"
-        query = query.filter(or_(
-            Request.title.ilike(search_term),
-            Request.description.ilike(search_term),
-        ))
-
-    # Сортировка: новые и приоритетные выше
-    query = query.order_by(
-        desc(Request.priority == "critical"),
-        desc(Request.priority == "high"),
-        desc(Request.priority == "medium"),
-        desc(Request.created_at),
-    )
-
-    pagination = query.paginate(page=page, per_page=per_page, error_out=False)
-
-    return {
-        "items": [req.to_dict() for req in pagination.items],
-        "total": pagination.total,
-        "page": pagination.page,
-        "per_page": pagination.per_page,
-        "pages": pagination.pages,
-        "has_next": pagination.has_next,
-        "has_prev": pagination.has_prev,
-    }
+    return query.order_by(desc(Request.created_at)).limit(limit).all()
 
 
 def get_request_by_id(request_id: int, current_user: Optional[User] = None) -> Optional[Request]:
@@ -87,11 +156,16 @@ def create_request(
     author: User,
 ) -> Request:
     """Создать новую заявку."""
+    try:
+        priority_enum = RequestPriority(priority)
+    except ValueError:
+        priority_enum = RequestPriority.MEDIUM
+
     request = Request(
         title=title,
         description=description,
         category=category,
-        priority=priority,
+        priority=priority_enum,
         status=RequestStatus.NEW,
         author=author,
     )

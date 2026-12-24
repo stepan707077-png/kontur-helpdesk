@@ -3,6 +3,7 @@
 import os
 from flask import Flask
 from .models import db, User, Request, RequestStatus, RequestPriority, UserRole
+from .constants import STATUSES, PRIORITIES
 from .routes import bp
 
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "instance", "kontur.db")
@@ -22,6 +23,32 @@ def create_app() -> Flask:
 
     # Регистрация Blueprint
     app.register_blueprint(bp)
+
+    # Справочники и фильтры для всех шаблонов
+    from .constants import STATUS_LABELS, PRIORITY_LABELS, ROLE_LABELS
+
+    app.jinja_env.globals.update(
+        role_labels=ROLE_LABELS,
+        status_labels=STATUS_LABELS,
+        priority_labels=PRIORITY_LABELS,
+        statuses=STATUSES,
+        priorities=PRIORITIES,
+    )
+
+    @app.template_filter("nl2br")
+    def nl2br_filter(value):
+        from markupsafe import Markup, escape
+        return Markup("<br>".join(str(escape(value)).split("\n")))
+
+    @app.context_processor
+    def inject_labels():
+        return {
+            "role_labels": ROLE_LABELS,
+            "status_labels": STATUS_LABELS,
+            "priority_labels": PRIORITY_LABELS,
+            "statuses": STATUSES,
+            "priorities": PRIORITIES,
+        }
 
     # CLI-команды
     @app.cli.command("init-db")

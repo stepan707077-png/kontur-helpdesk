@@ -253,6 +253,7 @@
 <script>
 const requestId = {{ request.id }};
 const currentUserIsStaff = {{ 'true' if user.is_staff() else 'false' }};
+const statusLabels = {{ status_labels|tojson }};
 </script>
 <script src="{{ url_for('static', filename='js/request-view.js') }}"></script>
 {% endblock %}

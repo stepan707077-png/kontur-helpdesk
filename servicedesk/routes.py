@@ -16,8 +16,10 @@ from werkzeug.security import check_password_hash
 from . import db
 from .models import User, Request, RequestStatus, RequestPriority, UserRole
 from .services import (
+    get_requests_page,
     get_requests_paginated,
     get_request_by_id,
+    get_recent_requests,
     create_request,
     update_request_status,
     assign_request,
@@ -102,7 +104,10 @@ def require_staff(f):
 def dashboard():
     user = get_current_user()
     stats = get_dashboard_stats(user)
-    return render_template("dashboard.html", stats=stats, user=user)
+    recent_requests = get_recent_requests(user, 5)
+    return render_template(
+        "dashboard.html", stats=stats, user=user, recent_requests=recent_requests
+    )
 
 
 @bp.route("/requests")
@@ -124,7 +129,7 @@ def requests_list():
         author_id = user.id
         assignee_id = None
 
-    data = get_requests_paginated(
+    data = get_requests_page(
         page=page,
         status=status,
         priority=priority,
@@ -143,6 +148,7 @@ def requests_list():
         pagination=data,
         categories=categories,
         staff=staff,
+        priorities=PRIORITIES,
         filters={
             "status": status,
             "priority": priority,
@@ -204,6 +210,7 @@ def request_view(request_id):
         user=user,
         statuses=STATUSES,
         priorities=PRIORITIES,
+        staff_users=get_staff_users() if user.is_staff() else [],
     )
 
 

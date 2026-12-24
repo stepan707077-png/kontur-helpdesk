@@ -10,13 +10,20 @@ from .constants import STATUSES, PRIORITIES, STAFF_ROLES
 db = SQLAlchemy()
 
 
-class UserRole(PyEnum):
+class _StrEnum(str, PyEnum):
+    """Строковый Enum: значение совпадает со строкой и печатается как значение."""
+
+    def __str__(self) -> str:
+        return self.value
+
+
+class UserRole(_StrEnum):
     ADMIN = "admin"
     AGENT = "agent"
     USER = "user"
 
 
-class RequestStatus(PyEnum):
+class RequestStatus(_StrEnum):
     NEW = "new"
     IN_PROGRESS = "in_progress"
     WAITING = "waiting"
@@ -24,7 +31,7 @@ class RequestStatus(PyEnum):
     CLOSED = "closed"
 
 
-class RequestPriority(PyEnum):
+class RequestPriority(_StrEnum):
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -112,8 +119,8 @@ class Request(db.Model):
     # Отношения
     author = db.relationship("User", foreign_keys=[author_id], back_populates="created_requests")
     assignee = db.relationship("User", foreign_keys=[assignee_id], back_populates="assigned_requests")
-    comments = db.relationship("Comment", back_populates="request", lazy="dynamic", order_by="Comment.created_at")
-    status_history = db.relationship("StatusHistory", back_populates="request", lazy="dynamic", order_by="StatusHistory.created_at")
+    comments = db.relationship("Comment", back_populates="request", order_by="Comment.created_at")
+    status_history = db.relationship("StatusHistory", back_populates="request", order_by="StatusHistory.created_at")
 
     def to_dict(self, include_relations: bool = False) -> dict:
         data = {
