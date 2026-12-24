@@ -14,6 +14,10 @@ instance/
 .idea/
 .vscode/
 
+# Static export for GitHub Pages (built in CI, not stored in git)
+site/
+.export_db/
+
 # OS
 .DS_Store
 Thumbs.db
